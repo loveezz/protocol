@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "loveezz-protocol"
+version = "0.1.0"
+description = "FastAPI-приложение для получения списка заказов из PostgreSQL"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110,<1",
+    "pydantic>=2,<3",
+    "SQLAlchemy>=2,<3",
+    "psycopg2-binary>=2.9,<3",
+    "python-dotenv>=1,<2",
+    "uvicorn>=0.27,<1",
+]
+
+[project.urls]
+Repository = "https://github.com/loveezz/protocol"
+
+[project.readme]
+content-type = "text/markdown"
+text = '''
+# loveezz-protocol
+
+Маршрут `GET /orders` возвращает все заказы в формате JSON.
+Приложение рассчитано на локальный запуск и не проверяет права доступа.
+
+## Установка и запуск
+
+В активированном виртуальном окружении выполните `python -m pip install loveezz-protocol`.
+Создайте базу PostgreSQL и укажите параметры подключения в файле `.env`
+в каталоге запуска. Замените имя пользователя, пароль и имя базы своими значениями.
+
+```dotenv
+DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/shop_db
+```
+
+Для новой базы создайте таблицы и запустите сервер.
+
+```console
+python -c "from loveezz_protocol.database import Base, engine; import loveezz_protocol.models; Base.metadata.create_all(engine)"
+python -m uvicorn loveezz_protocol.main:app
+```
+
+Откройте [список заказов](http://127.0.0.1:8000/orders) или
+[документацию API](http://127.0.0.1:8000/docs). Для пустой таблицы ответом будет `[]`.
+'''
+
+[tool.hatch.build.targets.wheel]
+packages = ["loveezz_protocol"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/loveezz_protocol", "/pyproject.toml"]
