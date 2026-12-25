@@ -4,17 +4,21 @@ build-backend = "hatchling.build"
 
 [project]
 name = "loveezz-protocol"
-version = "0.1.0"
-description = "FastAPI-приложение для получения списка заказов из PostgreSQL"
+version = "0.2.0"
+description = "Локальная панель PostgreSQL с автоматическим CRUD API и Swagger"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.110,<1",
+    "fastapi-offline==1.7.7",
     "pydantic>=2,<3",
     "SQLAlchemy>=2,<3",
     "psycopg2-binary>=2.9,<3",
     "python-dotenv>=1,<2",
     "uvicorn>=0.27,<1",
 ]
+
+[project.scripts]
+protocol = "loveezz_protocol.main:cli"
 
 [project.urls]
 Repository = "https://github.com/loveezz/protocol"
@@ -24,8 +28,8 @@ content-type = "text/markdown"
 text = '''
 # loveezz-protocol
 
-Маршрут `GET /orders` возвращает все заказы в формате JSON.
-Приложение рассчитано на локальный запуск и не проверяет права доступа.
+Панель для работы с таблицами, столбцами, внешними ключами и записями PostgreSQL.
+Protocol читает схему `public` при запуске и обновляет API после изменений через панель.
 
 ## Установка и запуск
 
@@ -37,15 +41,26 @@ text = '''
 DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/shop_db
 ```
 
-Для новой базы создайте таблицы и запустите сервер.
+Запустите сервер из каталога с файлом `.env`.
 
 ```console
-python -c "from loveezz_protocol.database import Base, engine; import loveezz_protocol.models; Base.metadata.create_all(engine)"
-python -m uvicorn loveezz_protocol.main:app
+protocol start
 ```
 
-Откройте [список заказов](http://127.0.0.1:8000/orders) или
-[документацию API](http://127.0.0.1:8000/docs). Для пустой таблицы ответом будет `[]`.
+Откройте [панель](http://127.0.0.1:8000/admin) или [Swagger](http://127.0.0.1:8000/docs).
+В пустой базе нажмите «Создать таблицу». Первичный ключ `id` появится автоматически.
+Для связи добавьте столбец типа integer, откройте «Связи» и выберите целевую таблицу и её `id`.
+
+- `GET` и `POST /api/{table}` выводят список и добавляют запись.
+- `GET`, `PATCH` и `DELETE /api/{table}/{key}` работают по первичному ключу.
+  Для составного ключа передавайте JSON-массив. Без первичного ключа доступны список и добавление.
+- Совместимый маршрут `GET /orders` доступен при наличии таблицы orders.
+- Для имён используйте латинские буквы, цифры и подчёркивания. Начинайте с буквы или подчёркивания.
+
+Изменения применяются к реальной базе сразу. Перед удалением данных сделайте резервную копию.
+Доступ локальный, без авторизации. Не публикуйте сервер через прокси. Используйте отдельную роль
+PostgreSQL с правами на нужные таблицы и создание объектов в public. Изменения из других программ
+можно загрузить кнопкой «Обновить схему» или перезапуском. Для остановки нажмите Ctrl+C.
 '''
 
 [tool.hatch.build.targets.wheel]
