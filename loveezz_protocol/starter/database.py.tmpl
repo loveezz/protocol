@@ -1,0 +1,27 @@
+import os  # Читаем настройки окружения.
+from pathlib import Path  # Ищем файл .env рядом с database.py.
+
+from dotenv import load_dotenv  # Загружаем настройки из .env.
+from sqlalchemy import create_engine  # Настраиваем соединение с базой.
+from sqlalchemy.engine import make_url  # Разбираем строку подключения.
+from sqlalchemy.orm import DeclarativeBase, sessionmaker  # Создаём основу моделей и фабрику сессий.
+
+load_dotenv(Path(__file__).with_name(".env"), encoding="utf-8-sig")  # Сохраняем приоритет переменных окружения.
+address = os.getenv("DATABASE_URL")  # Берём адрес существующей базы.
+if not address:  # Проверяем настройки до запуска приложения.
+    raise RuntimeError("Укажи DATABASE_URL в файле .env")  # Подсказываем, где задать адрес.
+url = make_url(address)  # Отделяем имя драйвера от остальных параметров.
+if url.drivername in {"postgres", "postgresql"}:  # Поддерживаем обычную ссылку postgresql://.
+    url = url.set(drivername="postgresql+psycopg2")  # Выбираем установленный драйвер.
+
+engine = create_engine(url, pool_pre_ping=True, hide_parameters=True)  # Проверяем соединения перед использованием.
+SessionLocal = sessionmaker(bind=engine)  # Для каждого запроса создаём отдельную сессию.
+
+
+class Base(DeclarativeBase):  # Все таблицы проекта наследуют этот класс.
+    pass  # Общие поля можно добавить здесь.
+
+
+def get_db():  # Эта зависимость передаёт сессию обработчику.
+    with SessionLocal() as db:  # Автоматически закрываем сессию после запроса.
+        yield db  # Отдаём сессию коду из routes.py.

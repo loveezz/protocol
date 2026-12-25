@@ -1,0 +1,7 @@
+class OrderSchema(BaseModel):  # Описываем поля заказа, которые увидит клиент.
+    id: int  # Номер заказа.
+    customer_id: int  # Покупатель.
+    product: str  # Название товара.
+    quantity: int  # Количество товара.
+
+    model_config = ConfigDict(from_attributes=True)  # Читаем данные из объекта SQLAlchemy.

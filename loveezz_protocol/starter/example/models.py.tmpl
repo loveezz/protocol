@@ -1,0 +1,16 @@
+class Customer(Base):  # Модель покупателя.
+    __tablename__ = "customers"  # Имя таблицы в PostgreSQL.
+
+    id = Column(Integer, primary_key=True)  # Идентификатор покупателя.
+    name = Column(String(100), nullable=False)  # Обязательное имя.
+    email = Column(String(100), nullable=False, unique=True)  # Уникальная почта.
+
+
+class Order(Base):  # Модель заказа.
+    __tablename__ = "orders"  # Имя таблицы заказов.
+
+    id = Column(Integer, primary_key=True)  # Номер заказа.
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False)  # Ссылка на покупателя.
+    product = Column(String(100), nullable=False)  # Товар в заказе.
+    quantity = Column(Integer, nullable=False)  # Количество единиц товара.
+    customer = relationship("Customer", backref="orders")  # Покупатель заказа и обратная связь customer.orders.

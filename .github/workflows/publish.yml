@@ -31,6 +31,7 @@ jobs:
           python -m pip install dist/*.whl
           python -m pip check
           cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/tests/test_starter.py"
           python - <<'PY'
           from loveezz_protocol.database import Base, engine, SessionLocal
           from loveezz_protocol.main import app, get_orders

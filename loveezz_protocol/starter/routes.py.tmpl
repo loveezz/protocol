@@ -1,0 +1,8 @@
+from fastapi import APIRouter, Depends  # Группируем обработчики и их зависимости.
+from sqlalchemy.orm import Session  # Указываем тип сессии SQLAlchemy.
+
+import models  # Доступ к локальным таблицам.
+import schemas  # Схемы входных и выходных данных.
+from database import get_db  # Получаем сессию базы на время запроса.
+
+router = APIRouter()  # Добавляй свои обработчики ниже.

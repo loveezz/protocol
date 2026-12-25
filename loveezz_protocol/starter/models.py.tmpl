@@ -1,0 +1,4 @@
+from sqlalchemy import Column, ForeignKey, Integer, String  # Задаём столбцы и внешние ключи.
+from sqlalchemy.orm import relationship  # Описываем связи между объектами.
+
+from database import Base  # Добавляй ниже свои классы таблиц, унаследованные от Base.

@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "loveezz-protocol"
-version = "0.1.0"
-description = "FastAPI-приложение для получения списка заказов из PostgreSQL"
+version = "0.3.0"
+description = "Редактируемый шаблон FastAPI, PostgreSQL, SQLAlchemy и Alembic"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.110,<1",
@@ -14,7 +14,11 @@ dependencies = [
     "psycopg2-binary>=2.9,<3",
     "python-dotenv>=1,<2",
     "uvicorn>=0.27,<1",
+    "alembic>=1.13,<2",
 ]
+
+[project.scripts]
+protocol = "loveezz_protocol.cli:main"
 
 [project.urls]
 Repository = "https://github.com/loveezz/protocol"
@@ -24,28 +28,62 @@ content-type = "text/markdown"
 text = '''
 # loveezz-protocol
 
-Маршрут `GET /orders` возвращает все заказы в формате JSON.
-Приложение рассчитано на локальный запуск и не проверяет права доступа.
+Создайте проект в своей папке и меняйте его код прямо в редакторе.
+Шаблон не импортирует `loveezz_protocol` и продолжает работать без генератора.
 
 ## Установка и запуск
 
-В активированном виртуальном окружении выполните `python -m pip install loveezz-protocol`.
-Создайте базу PostgreSQL и укажите параметры подключения в файле `.env`
-в каталоге запуска. Замените имя пользователя, пароль и имя базы своими значениями.
+В каталоге с активированным виртуальным окружением выполните
+
+```console
+python -m pip install loveezz-protocol
+protocol init
+```
+
+Для старта без примера магазина используйте `protocol init --empty` вместо `protocol init`.
+Можно указать папку проекта, например `protocol init my_api --empty`.
+Команда сохраняет существующие `.env` и `.gitignore` и отказывается перезаписывать код.
+Если вы используете свой `.gitignore`, добавьте в него `.env`.
+
+Создайте базу PostgreSQL и укажите её параметры в `.env`.
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/shop_db
 ```
 
-Для новой базы создайте таблицы и запустите сервер.
+Из папки с `main.py` запустите `python main.py` или `protocol start --reload`.
+Откройте [Swagger](http://127.0.0.1:8000/docs). Сервер рассчитан на локальную разработку.
+
+## Как изменить проект
+
+- В `models.py` задайте таблицы и связи SQLAlchemy.
+- В `schemas.py` опишите поля запросов и ответов Pydantic.
+- В `routes.py` добавьте или удалите обработчики FastAPI.
+- В `database.py` настраиваются сессии, в `main.py` создаётся приложение.
+
+Чтобы убрать магазин целиком, удалите классы Customer и Order из `models.py`,
+OrderSchema из `schemas.py` и пример обработчика вместе с декоратором из `routes.py`.
+Код принадлежит вашему проекту. Обновления пакета его не меняют.
+Для установки зависимостей готового проекта используйте `python -m pip install -r requirements.txt`.
+
+## Изменение базы
+
+При запуске создаются недостающие таблицы. Для изменения существующей структуры
+остановите сервер, отредактируйте модели и создайте миграцию.
 
 ```console
-python -c "from loveezz_protocol.database import Base, engine; import loveezz_protocol.models; Base.metadata.create_all(engine)"
-python -m uvicorn loveezz_protocol.main:app
+alembic revision --autogenerate -m "change columns"
 ```
 
-Откройте [список заказов](http://127.0.0.1:8000/orders) или
-[документацию API](http://127.0.0.1:8000/docs). Для пустой таблицы ответом будет `[]`.
+Проверьте код в `migrations/versions` и сделайте резервную копию данных.
+Для применения выполните `alembic upgrade head`. Удаление полей в миграции удаляет и их данные.
+
+Удаление класса из Python оставляет таблицу в PostgreSQL. Чтобы явно включить удаление
+таблицы в миграцию, после удаления модели и ссылок на неё выполните, например,
+`alembic -x drop=orders revision --autogenerate -m "remove orders"`.
+Для нескольких таблиц перечислите имена через запятую. Проверьте миграцию до применения.
+
+Для проектов версии 0.1.0 сохранён импорт `loveezz_protocol.main:app` и маршрут `/orders`.
 '''
 
 [tool.hatch.build.targets.wheel]

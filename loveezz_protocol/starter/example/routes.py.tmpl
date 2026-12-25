@@ -1,0 +1,3 @@
+@router.get("/orders", response_model=list[schemas.OrderSchema])  # Пример маршрута, который можно удалить целиком.
+def get_orders(db: Session = Depends(get_db)):  # Получаем сессию для запроса.
+    return db.query(models.Order).all()  # Возвращаем заказы из локальной модели Order.

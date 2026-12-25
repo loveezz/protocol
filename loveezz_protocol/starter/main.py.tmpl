@@ -1,0 +1,24 @@
+from contextlib import asynccontextmanager  # Настраиваем запуск и остановку приложения.
+
+import uvicorn  # Запускаем веб-сервер из этого файла.
+from fastapi import FastAPI  # Создаём приложение FastAPI.
+
+import models  # Регистрируем локальные модели в Base.metadata.
+from database import Base, engine  # Подключаем базу проекта.
+from routes import router  # Подключаем обработчики из routes.py.
+
+
+@asynccontextmanager  # FastAPI вызывает эту функцию при старте и остановке.
+async def lifespan(app: FastAPI):  # Управляем подключением к PostgreSQL.
+    Base.metadata.create_all(engine)  # Создаём только недостающие таблицы. Изменения столбцов выполняет Alembic.
+    try:  # Освобождаем соединения даже при ошибке.
+        yield  # Обслуживаем запросы до остановки сервера.
+    finally:  # Завершаем работу с базой.
+        engine.dispose()  # Закрываем свободные соединения.
+
+
+app = FastAPI(lifespan=lifespan)  # Список маршрутов доступен по адресу /docs.
+app.include_router(router)  # Подключаем все маршруты проекта.
+
+if __name__ == "__main__":  # Поддерживаем команду python main.py.
+    uvicorn.run(app, host="127.0.0.1", port=8000)  # Запускаем сервер на этом компьютере.
