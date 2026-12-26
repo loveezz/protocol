@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "loveezz-protocol"
-version = "0.3.0"
+version = "0.3.1"
 description = "Редактируемый шаблон FastAPI, PostgreSQL, SQLAlchemy и Alembic"
 requires-python = ">=3.10"
 dependencies = [
@@ -40,7 +40,12 @@ python -m pip install loveezz-protocol
 protocol init
 ```
 
-Для старта без примера магазина используйте `protocol init --empty` вместо `protocol init`.
+Чтобы начать новый проект без примера магазина, вместо `protocol init` выполните
+
+```powershell
+protocol init --empty
+```
+
 Можно указать папку проекта, например `protocol init my_api --empty`.
 Команда сохраняет существующие `.env` и `.gitignore` и отказывается перезаписывать код.
 Если вы используете свой `.gitignore`, добавьте в него `.env`.
@@ -61,10 +66,51 @@ DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/shop_db
 - В `routes.py` добавьте или удалите обработчики FastAPI.
 - В `database.py` настраиваются сессии, в `main.py` создаётся приложение.
 
-Чтобы убрать магазин целиком, удалите классы Customer и Order из `models.py`,
-OrderSchema из `schemas.py` и пример обработчика вместе с декоратором из `routes.py`.
 Код принадлежит вашему проекту. Обновления пакета его не меняют.
 Для установки зависимостей готового проекта используйте `python -m pip install -r requirements.txt`.
+
+## Как убрать покупателей и заказы из проекта
+
+Модели магазина добавлены для примера. Чтобы полностью убрать их из кода, остановите сервер и выполните три шага.
+
+1. В `models.py` удалите классы `Customer` и `Order`.
+2. В `schemas.py` удалите класс `OrderSchema`.
+3. В `routes.py` удалите функцию `get_orders` вместе с декоратором `@router.get(...)`.
+
+Сохраните импорты во всех трёх файлах. В `routes.py` также оставьте строку `router = APIRouter()`.
+
+Теперь можно добавить собственную модель в `models.py`. Например, так выглядит модель пользователя.
+
+```python
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(100), unique=True)
+```
+
+При следующем запуске `python main.py` приложение автоматически создаст таблицу `users`,
+если её ещё нет. Удаление классов из кода сохраняет обе таблицы магазина и их данные в PostgreSQL.
+
+### Как удалить таблицы магазина из PostgreSQL
+
+**Этот шаг необязателен. Применение миграции удалит обе таблицы вместе со всеми записями.**
+Если данные нужны, сначала сделайте резервную копию.
+
+После удаления моделей убедитесь, что сервер остановлен. В папке проекта создайте миграцию.
+
+```powershell
+alembic -x drop=orders,customers revision --autogenerate -m "remove old tables"
+```
+
+Откройте новый файл в `migrations/versions`. Проверьте, что в `upgrade()` сначала удаляется
+`orders`, затем `customers`, и что в миграции нет непредвиденных изменений.
+Если всё верно, примените миграцию.
+
+```powershell
+alembic upgrade head
+```
 
 ## Изменение базы
 
@@ -77,11 +123,6 @@ alembic revision --autogenerate -m "change columns"
 
 Проверьте код в `migrations/versions` и сделайте резервную копию данных.
 Для применения выполните `alembic upgrade head`. Удаление полей в миграции удаляет и их данные.
-
-Удаление класса из Python оставляет таблицу в PostgreSQL. Чтобы явно включить удаление
-таблицы в миграцию, после удаления модели и ссылок на неё выполните, например,
-`alembic -x drop=orders revision --autogenerate -m "remove orders"`.
-Для нескольких таблиц перечислите имена через запятую. Проверьте миграцию до применения.
 
 Для проектов версии 0.1.0 сохранён импорт `loveezz_protocol.main:app` и маршрут `/orders`.
 '''
